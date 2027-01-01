@@ -135,6 +135,8 @@ python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 requirements.txt:
+
+text
 pandas>=2.0
 scikit-learn>=1.3
 joblib>=1.3
