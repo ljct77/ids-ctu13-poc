@@ -10,14 +10,16 @@ detector.
 ---
 
 ## What it does
-flow records (.binetflow)
-→ parse flow features (Dur, Proto, State, TotPkts, TotBytes, SrcBytes, ...)
-→ derive behavioral rates/ratios (PktRate, ByteRate, AvgPktLen, DirRatio)
-→ binary label: Botnet/C&C = 1, benign = 0
-→ chronological train/test split
-→ Random Forest (class_weight="balanced")
-→ evaluate precision / recall / F1 / FPR / ROC AUC
 
+```text
+flow records (.binetflow)
+  → parse flow features (Dur, Proto, State, TotPkts, TotBytes, SrcBytes, ...)
+  → derive behavioral rates/ratios (PktRate, ByteRate, AvgPktLen, DirRatio)
+  → binary label: Botnet/C&C = 1, benign = 0
+  → chronological train/test split
+  → Random Forest (class_weight="balanced")
+  → evaluate precision / recall / F1 / FPR / ROC AUC
+```
 
 ## Dataset
 
@@ -31,15 +33,16 @@ flow records (.binetflow)
 | `capture20110817.binetflow` | different Neris capture (2011-08-17) | unseen-sample cross-capture test |
 
 Place them as:
+
+```text
 dataset/capture20110810.binetflow
 dataset_other/capture20110817.binetflow
+```
 
-
-
-Format: Argus bidirectional flow records (`.binetflow`, CSV-like text) with columns
-`StartTime`, `Dur`, `Proto`, `SrcAddr`, `Sport`, `Dir`, `DstAddr`, `Dport`, `State`,
-`sTos`, `dTos`, `TotPkts`, `TotBytes`, `SrcBytes`, `Label`. Malicious flows match
-`Botnet|C&C` in `Label`.
+Format: Argus bidirectional flow records (`.binetflow`, CSV-like text) with
+columns `StartTime`, `Dur`, `Proto`, `SrcAddr`, `Sport`, `Dir`, `DstAddr`, `Dport`,
+`State`, `sTos`, `dTos`, `TotPkts`, `TotBytes`, `SrcBytes`, `Label`. Malicious
+flows match `Botnet|C&C` in `Label`.
 
 ## Features
 
@@ -56,8 +59,8 @@ derived rate/ratio features:
 | `AvgPktLen` = `TotBytes / TotPkts` | derived |
 | `DirRatio` = `SrcBytes / TotBytes` | derived |
 
-**No IP addresses are used as features** (`SrcAddr`/`DstAddr` excluded to avoid
-memorization/leakage). **No `Label` substrings** are used as features.
+No IP addresses are used as features (`SrcAddr`/`DstAddr` excluded to avoid
+memorization/leakage). No `Label` substrings are used as features.
 
 ## Results
 
@@ -121,17 +124,18 @@ No threshold yields high recall at acceptable FPR — the gap is a generalizatio
 limitation, not a tuning issue.
 
 ## Repository layout
+
+```text
 .
-├── split_dataset.py # chronological train/test split of Scenario 1
-├── train_ids.py # train Random Forest, evaluate, save model
-├── test_ids.py # inference on unseen capture + threshold sweep
+├── split_dataset.py     # chronological train/test split of Scenario 1
+├── train_ids.py         # train Random Forest, evaluate, save model
+├── test_ids.py          # inference on unseen capture + threshold sweep
 ├── requirements.txt
 ├── .gitignore
 ├── README.md
-├── dataset/ # CTU-13 Scenario 1 (not committed)
-└── dataset_other/ # unseen capture (not committed)
-
-
+├── dataset/             # CTU-13 Scenario 1 (not committed)
+└── dataset_other/       # unseen capture (not committed)
+```
 
 ## Setup
 
@@ -139,12 +143,19 @@ limitation, not a tuning issue.
 python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
-requirements.txt:
+```
+
+`requirements.txt`:
+
+```text
 pandas>=2.0
 scikit-learn>=1.3
 joblib>=1.3
-Run
-bash
+```
+
+## Run
+
+```bash
 # 1. Chronological 80/20 split of Scenario 1
 python split_dataset.py
 
@@ -153,45 +164,39 @@ python train_ids.py
 
 # 3. Inference on the unseen capture + threshold sweep
 python test_ids.py
-Design notes
-Class imbalance: class_weight="balanced"; class-1 recall/precision reported
-per class, not overall accuracy.
+```
 
-Chronological split (sort_values("StartTime"), 80/20) rather than random
-split, to avoid temporal leakage.
+## Design notes
 
-Encoders fit on training only; unseen categories in test are mapped to -1.
+- **Class imbalance**: `class_weight="balanced"`; class-1 recall/precision reported
+  per class, not overall accuracy.
+- **Chronological split** (`sort_values("StartTime")`, 80/20) rather than random
+  split, to avoid temporal leakage.
+- **Encoders fit on training only**; unseen categories in test are mapped to `-1`.
+- **Numeric coercion**: `pd.to_numeric(..., errors="coerce")` for non-categorical
+  features (e.g. hex `0x0303` in TOS fields), then `fillna(0)`.
+- **No IP features** — `SrcAddr`/`DstAddr` excluded from the model to prevent
+  memorization.
+- **Threshold**: kept at 0.5. Lowering it raises recall but also raises FPR and
+  alert noise; in a SOC context where alert fatigue is a concern, precision/FPR was
+  prioritised. The sweep table documents the trade-off.
 
-Numeric coercion: pd.to_numeric(..., errors="coerce") for non-categorical
-features (e.g. hex 0x0303 in TOS fields), then fillna(0).
+## Limitations
 
-No IP features — SrcAddr/DstAddr excluded from the model to prevent
-memorization.
+- **PoC only** — no real-time ingestion, drift monitoring, or automated response.
+- **CTU-13 is 2011 lab data** — one botnet family (Neris), limited background
+  diversity; results do not represent modern traffic.
+- **Port shortcut** — with `Sport`/`Dport`, F1 0.986 is misleading; the behavioral
+  model's in-split F1 is 0.786.
+- **Cross-capture recall 0.349 at τ=0.5** — below common sector targets
+  (critical infrastructure ≥90%, military ≥98%). Improvement requires multi-capture
+  training and/or host-level features, not threshold tuning.
+- **IDS only** — detection, not prevention. Blocking/enforcement belongs to an IPS
+  or firewall action triggered by the alert.
 
-Threshold: kept at 0.5. Lowering it raises recall but also raises FPR and
-alert noise; in a SOC context where alert fatigue is a concern, precision/FPR was
-prioritised. The sweep table documents the trade-off.
+## Next steps
 
-Limitations
-PoC only — no real-time ingestion, drift monitoring, or automated response.
-
-CTU-13 is 2011 lab data — one botnet family (Neris), limited background
-diversity; results do not represent modern traffic.
-
-Port shortcut — with Sport/Dport, F1 0.986 is misleading; the behavioral
-model's in-split F1 is 0.786.
-
-Cross-capture recall 0.349 at τ=0.5 — below common sector targets
-(critical infrastructure ≥90%, military ≥98%). Improvement requires multi-capture
-training and/or host-level features, not threshold tuning.
-
-IDS only — detection, not prevention. Blocking/enforcement belongs to an IPS
-or firewall action triggered by the alert.
-
-Next steps
-Multi-capture training (capture-level split: train on N scenarios, hold out others).
-
-Host-level aggregate features (flows per source IP per time window, unique dst
-ports, DNS volume).
-
-Drift detection and retraining policy.
+- Multi-capture training (capture-level split: train on N scenarios, hold out others).
+- Host-level aggregate features (flows per source IP per time window, unique dst
+  ports, DNS volume).
+- Drift detection and retraining policy.
