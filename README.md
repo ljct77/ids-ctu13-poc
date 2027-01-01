@@ -1,3 +1,4 @@
+markdown
 # Behavioral IDS — CTU-13 Flow Feature PoC
 
 A basic behavioral Intrusion Detection System (IDS) using traditional machine
@@ -18,6 +19,8 @@ flow records (.binetflow)
 → Random Forest (class_weight="balanced")
 → evaluate precision / recall / F1 / FPR / ROC AUC
 
+text
+
 ## Dataset
 
 **Not included in this repository.** Download from the official CTU-13 source:
@@ -32,6 +35,8 @@ flow records (.binetflow)
 Place them as:
 dataset/capture20110810.binetflow
 dataset_other/capture20110817.binetflow
+
+text
 
 Format: Argus bidirectional flow records (`.binetflow`, CSV-like text) with columns
 `StartTime`, `Dur`, `Proto`, `SrcAddr`, `Sport`, `Dir`, `DstAddr`, `Dport`, `State`,
@@ -128,6 +133,8 @@ limitation, not a tuning issue.
 ├── dataset/ # CTU-13 Scenario 1 (not committed)
 └── dataset_other/ # unseen capture (not committed)
 
+text
+
 ## Setup
 
 ```bash
@@ -135,6 +142,8 @@ python -m venv .venv
 source .venv/bin/activate      # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 requirements.txt:
+
+text
 pandas>=2.0
 scikit-learn>=1.3
 joblib>=1.3
