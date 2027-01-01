@@ -1,0 +1,13 @@
+### `.gitignore` (for this repo)
+
+```gitignore
+.venv/
+__pycache__/
+*.pyc
+
+dataset/*.binetflow
+dataset/*.csv
+dataset_other/*.binetflow
+
+ids_rf_model.joblib
+flagged_ips.json
