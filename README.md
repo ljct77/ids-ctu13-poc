@@ -1,11 +1,10 @@
-# Behavioral IDS — CTU-13 Flow Feature PoC
+# ML IDS — Behavioral Network Flow Detection (CTU-13 PoC)
 
-A basic behavioral Intrusion Detection System (IDS) using traditional machine
-learning (Random Forest) on network flow records from CTU-13.
+A basic behavioral Intrusion Detection System (IDS) using traditional machine learning
+(Random Forest) on network flow records from CTU-13.
 
-**Scope:** feasibility PoC. It demonstrates feature engineering, class-imbalance
-handling, shortcut detection, and cross-capture validation — not a production
-detector.
+**Scope:** feasibility PoC. It demonstrates feature engineering, class-imbalance handling,
+shortcut detection, and cross-capture validation — not a production detector.
 
 ---
 
